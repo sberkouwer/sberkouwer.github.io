@@ -1,0 +1,1 @@
+import"./modulepreload-polyfill-P2Xu9kJm.js";window.location.replace(`/seminar/${window.location.hash}`);

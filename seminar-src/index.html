@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' __RELAY_ORIGIN__; img-src 'self' blob: data:; font-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; base-uri 'self'; form-action 'none'"
+    />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#111418" />
+    <!-- Added to an iPad's or phone's Home Screen, the page opens without the browser's bars. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <link rel="icon" type="image/png" href="/icon-180.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Seminar" />
+    <title>Seminar</title>
+    <link rel="stylesheet" href="/src/console/console.css" />
+    <link rel="stylesheet" href="/src/room/room.css" />
+  </head>
+  <body>
+    <main id="entry" class="entry">
+      <header class="brand">
+        <svg class="logo" viewBox="0 0 1024 1024" aria-hidden="true">
+          <rect width="1024" height="1024" rx="228" fill="#0736A8" />
+          <g fill="#FFFFFF">
+            <path d="M254 357 Q246 360 241 371 L228 395 Q220 410 233 418 Q238 422 246 421 L778 351 Q794 349 789 333 L758 272 Q754 261 743 265 Z" />
+            <path d="M489 406 L531 400 L531 756 L489 756 Z" />
+            <rect x="317" y="756" width="390" height="43" rx="21.5" />
+          </g>
+        </svg>
+        <h1>Seminar</h1>
+      </header>
+
+      <!-- Replaced as soon as the app starts. If it stays, the browser could not run the app. -->
+      <p id="boot">Starting… If this message stays, this browser is too old or has JavaScript turned off.</p>
+
+      <section id="choose" hidden>
+        <p class="tagline">
+          A streamlined PDF presenter that runs in the browser. Show the slides full screen for the audience, and keep
+          a presenter view with notes, the next slide and a clock for yourself.
+        </p>
+
+        <section class="card">
+          <label class="filepick primary wide">
+            Open a PDF from this device
+            <input id="file" type="file" accept="application/pdf,.pdf" />
+          </label>
+          <div id="drop" class="drop">or drop a PDF here</div>
+          <p class="hint">The PDF is not uploaded or stored anywhere. It opens in this browser.</p>
+        </section>
+        <section id="samples" class="card">
+          <h2>New here? Take a tour with a sample deck</h2>
+          <div class="choices"><button id="sample-tour" type="button">A tour of Seminar</button></div>
+          <p class="hint">
+            A short deck on what Seminar is, how to use it and how it works, with builds, speaker notes, an outline
+            and links between slides. Choose <strong>Presenter view</strong> to see the notes. Its LaTeX source,
+            to see how it is made: <a id="sample-tour-tex" href="samples/tour.tex" download="seminar-tour.tex">tour.tex</a>.
+          </p>
+        </section>
+        <div id="fixtures" class="choices" hidden></div>
+      </section>
+
+      <section id="ready" hidden>
+        <h2 id="deck-title"></h2>
+        <p id="deck-summary" class="summary"></p>
+        <div id="preview" class="slide preview"></div>
+        <p id="local-line" class="phone-status ok">Slides loaded locally: they keep working here if the network fails.</p>
+        <p id="talk-status" class="talk-status" role="status"></p>
+        <p id="split-line" class="split-line" hidden>
+          <span id="split-text"></span>
+          <button id="split-toggle" type="button"></button>
+        </p>
+
+        <p class="views-head">On this device, show…</p>
+        <div class="views">
+          <button id="start" class="primary">Audience view<small>the slides, full screen</small></button>
+          <button id="presenter" class="primary">Presenter view<small>notes, controls</small></button>
+          <button id="both" class="primary">Both views<small id="both-small">for two screens</small></button>
+        </div>
+        <p id="fs-problem" class="problem" hidden>
+          This browser refused full screen. Press <kbd id="fs-key">F11</kbd> to make the browser full screen yourself, then:
+          <button id="start-windowed">Audience view in this window</button>
+        </p>
+
+        <section class="controls">
+          <h3>Controls</h3>
+          <p class="keys">
+            <kbd>→</kbd> <kbd>Space</kbd> <kbd>Page Down</kbd> next · <kbd>←</kbd> <kbd>Page Up</kbd> previous ·
+            <kbd>Shift</kbd>+<kbd>→</kbd>/<kbd>←</kbd> next/previous frame · number then <kbd>Enter</kbd> jump to frame ·
+            <kbd>Delete</kbd> back after a jump · <kbd>B</kbd> black · <kbd>W</kbd> whiteboard · <span id="key-clock"><kbd>T</kbd> pause clock ·</span>
+            <kbd>Esc</kbd> twice to come back to this page · <kbd>F5</kbd> here (a clicker's start button) reenters where you left off
+          </p>
+          <p class="hint">In the presenter view, type <kbd>?</kbd> to see the keys at any time.</p>
+        </section>
+      </section>
+
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+      <footer id="site-footer" class="site-footer">
+        <p>
+          © 2026 Benjamin Lockwood ·
+          <a id="foot-license" href="LICENSE.txt" target="_blank" rel="noopener">MIT License</a> ·
+          <a href="https://github.com/bblockwood/seminar" target="_blank" rel="noopener">Source</a> ·
+          <a id="foot-notices" href="notices.html" target="_blank" rel="noopener">Open-source notices</a>
+        </p>
+        <p>
+          Privacy: no accounts, cookies or tracking.
+          <a href="https://github.com/bblockwood/seminar/blob/main/TESTERS.md#privacy" target="_blank" rel="noopener">Details</a>
+        </p>
+      </footer>
+    </main>
+
+    <div id="audience" class="audience" hidden></div>
+
+    <div id="console" class="console" data-layout="compact" hidden>
+      <!-- The status bar: at the bottom on a laptop, as in the native app; at the top on a phone or upright tablet. -->
+      <header class="bar">
+        <div class="bar-left">
+          <span id="bar-where" class="bar-where"><strong id="bar-frame"></strong> <span id="bar-build"></span></span>
+        </div>
+        <div class="bar-mid">
+          <button id="timer" class="timer" title="Click to set a countdown or reset the clock. T pauses it.">0:00</button>
+          <span id="wall" class="wall"></span>
+        </div>
+        <div class="bar-right">
+          <button id="link" class="linkstate" aria-live="polite" title="Devices in this talk, how others join, leaving and ending">Connecting…</button>
+          <button id="fs" class="fs" hidden>Full screen</button>
+          <button id="swap" class="swap" hidden>Swap displays</button>
+          <!-- Last, so it is always at the bottom right corner. -->
+          <button id="exit" class="exit dangerous" title="Back to the page where a view is chosen, still in the talk (Esc twice)" hidden>Exit</button>
+        </div>
+      </header>
+
+      <div id="banner" class="banner" hidden>
+        <span id="banner-text"></span>
+        <button id="banner-action"></button>
+      </div>
+
+      <div class="body">
+        <section class="main">
+          <div class="panehead current-head"><span class="panetitle">Current</span></div>
+          <div id="stage" class="stage">
+            <div class="fit">
+              <div id="current" class="slide"></div>
+              <!-- Directly under the slide, at its width: the tools, and the way back after a jump. -->
+              <nav id="tools" class="modebar">
+                <button id="t-slides" class="tool overview-toggle" title="All frames at a glance; keys keep presenting (Tab)">Overview</button>
+                <button id="t-laser" class="tool" title="Laser pointer (L)">Laser <kbd>L</kbd></button>
+                <button id="t-draw" class="tool" title="Draw (D)">Draw <kbd>D</kbd></button>
+                <span id="drawbar" class="drawbar" hidden>
+                  <span class="colors">
+                    <button class="ink-color" data-color="0" aria-label="Red"></button>
+                    <button class="ink-color" data-color="1" aria-label="Blue"></button>
+                    <button class="ink-color" data-color="2" aria-label="Black"></button>
+                  </span>
+                  <button id="ink-undo" class="tool icon" aria-label="Undo the last stroke" title="Undo the last stroke">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
+                  </button>
+                  <button id="ink-clear" class="tool">Clear <kbd>C</kbd></button>
+                </span>
+                <button id="t-black" class="tool" title="Black screen (B)">Black <kbd>B</kbd></button>
+                <button id="t-white" class="tool" title="Whiteboard: a white screen with Draw on (W)">White <kbd>W</kbd></button>
+                <span id="mode-hint" class="mode-hint"></span>
+                <span class="spacer"></span>
+                <button id="t-back" class="tool" hidden><span class="arrow" aria-hidden="true">←</span><span class="dest" id="back-dest"></span></button>
+                <button id="t-forward" class="tool" hidden><span class="dest" id="forward-dest"></span><span class="arrow" aria-hidden="true">→</span></button>
+              </nav>
+            </div>
+          </div>
+        </section>
+
+        <div id="divider" class="divider" title="Drag to resize"></div>
+
+        <section class="side">
+          <div id="side-normal" class="side-normal">
+            <div class="info">
+              <div class="where">
+                <div id="frame-line" class="frame-line">–</div>
+                <div id="build-line" class="build-line"></div>
+              </div>
+              <div class="nextbox">
+                <div class="panehead nexthead">
+                  <span id="next-label" class="panetitle nextlabel">Next</span>
+                  <button id="side-slides" class="tool small overview-toggle" title="All frames at a glance; keys keep presenting (Tab)">Overview <kbd>Tab</kbd></button>
+                </div>
+                <div class="nextfit"><div id="next-slide" class="slide small"></div></div>
+              </div>
+            </div>
+            <div id="hdivider" class="hdivider" title="Drag to resize"></div>
+            <div class="notesbox">
+              <div class="panehead noteshead">
+                <span class="tabs">
+                  <button id="tab-notes" class="tab on-tab">Notes</button>
+                  <button id="info-notes" class="info-button" aria-label="Where speaker notes come from" title="Where speaker notes come from">i</button>
+                  <button id="tab-outline" class="tab">Outline</button>
+                  <button id="info-outline" class="info-button" aria-label="Where the outline comes from" title="Where the outline comes from">i</button>
+                </span>
+                <span class="sizes">
+                  <button id="notes-smaller" aria-label="Smaller text">A−</button>
+                  <button id="notes-larger" aria-label="Larger text">A+</button>
+                </span>
+              </div>
+              <section id="notes" class="notes"></section>
+              <section id="notes-image" class="slide notes-image" hidden></section>
+              <section id="outline" class="notes outline" hidden></section>
+            </div>
+          </div>
+
+          <div id="overview" class="overview" hidden>
+            <header class="panehead sheet-head">
+              <strong class="panetitle">Overview</strong>
+              <span id="ov-mode" class="seg" title="Frames: one thumbnail per frame; the current frame shows the build on screen and lists its builds. Builds: every build as its own thumbnail.">
+                <button id="ov-frames">Frames</button>
+                <button id="ov-builds">Builds</button>
+              </span>
+              <!-- On a laptop this is the Overview button itself, staying where it was and lit; on a phone, Close. -->
+              <button id="overview-close" class="tool small overview-toggle on" title="Back to the next slide and notes (Tab)">
+                <span class="as-toggle">Overview <kbd>Tab</kbd></span><span class="as-close">Close</span>
+              </button>
+            </header>
+            <div class="searchrow">
+              <input id="search" type="text" inputmode="search" placeholder="Search text" autocomplete="off" spellcheck="false" />
+              <span id="search-count" class="search-count"></span>
+              <button id="search-clear" class="x" aria-label="Clear the search" hidden>×</button>
+            </div>
+            <div id="results" class="results" hidden></div>
+            <div id="grid" class="grid"></div>
+          </div>
+        </section>
+
+        <div id="digits" class="digits" hidden></div>
+      </div>
+
+      <nav id="steps" class="steps">
+        <button id="prev" class="step">Prev</button>
+        <button id="next" class="step primary">Next</button>
+      </nav>
+
+      <div id="sheet-more" class="sheet" hidden>
+        <div class="sheet-panel">
+          <header class="sheet-head">
+            <strong>Connection settings</strong>
+            <button id="more-close" class="x" aria-label="Close" title="Close (Esc)">×</button>
+          </header>
+          <div class="rows">
+            <div class="row">
+              <span>Connection</span>
+              <span id="diag" class="diag">–</span>
+            </div>
+            <div class="row">
+              <span>Connection diagnostics</span>
+              <span><button id="debug-toggle" title="Ctrl+Shift+D">Show</button></span>
+            </div>
+            <div id="devices-box" class="devices-box">
+              <div class="devices-head">Devices in this talk</div>
+              <div id="devices" class="devices"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- The clock's own small pop-up, by the clock: the same controls as under More. -->
+      <div id="clock-pop" class="pop" hidden>
+        <div id="clock-pop-panel" class="pop-panel clock-panel">
+          <div class="clock-read">
+            <strong id="clock-now" class="clock-now"></strong>
+            <small id="clock-sub" class="clock-sub"></small>
+          </div>
+          <div class="clock-actions">
+            <button id="clock-toggle">Pause</button>
+            <button id="clock-reset" title="Time elapsed goes back to 0:00">Reset</button>
+          </div>
+          <div class="clock-row">
+            <span>Show</span>
+            <span class="seg">
+              <button id="count-up">Time elapsed</button>
+              <button id="count-down">Time left</button>
+            </span>
+          </div>
+          <!-- The length is typed, then set: nothing changes on the clock while it is being typed. -->
+          <div id="count-row" class="clock-row">
+            <label for="count-from">Talk length</label>
+            <span class="count">
+              <input
+                id="count-from"
+                type="text"
+                inputmode="text"
+                placeholder="20:00"
+                autocomplete="off"
+                autocapitalize="none"
+                autocorrect="off"
+                spellcheck="false"
+                enterkeyhint="done"
+              />
+              <button id="count-set" class="primary">Set</button>
+            </span>
+          </div>
+          <div id="count-presets" class="presets" aria-label="Talk length in minutes"></div>
+          <p id="count-hint" class="count-hint" hidden>Minutes (45), minutes:seconds (45:00) or hours (1h30).</p>
+          <p class="clock-note">Time left is the talk length minus the time elapsed. Changing the length never resets the time elapsed.</p>
+        </div>
+      </div>
+
+      <div id="info" class="modal" role="dialog" aria-modal="true" hidden>
+        <div class="modal-panel wide">
+          <header class="sheet-head">
+            <strong id="info-title"></strong>
+            <button id="info-close" class="x" aria-label="Close" title="Close (Esc)">×</button>
+          </header>
+          <div id="info-body" class="info-body"></div>
+        </div>
+      </div>
+
+      <div id="debug" class="debug" hidden>
+        <button id="debug-close" class="x" aria-label="Close timings" title="Close">×</button>
+        <pre id="debug-text"></pre>
+      </div>
+    </div>
+
+    <!-- Both views, where the browser can place windows: which screen the audience sees. -->
+    <div id="screen-pick" class="modal" role="dialog" aria-modal="true" aria-labelledby="screen-pick-title" hidden>
+      <div class="modal-panel screen-pick">
+        <p id="screen-pick-title" class="modal-title">Which screen does the audience see?</p>
+        <div id="screens" class="screens"></div>
+        <p id="screens-note" class="hint"></p>
+        <p class="modal-actions">
+          <button id="screen-cancel">Cancel</button>
+        </p>
+      </div>
+    </div>
+    <!-- A packed copy has no site beside it: the licences it must carry are shown from inside it. -->
+    <div id="notices" class="modal" role="dialog" aria-modal="true" aria-labelledby="notices-title" hidden>
+      <div class="modal-panel wide">
+        <header class="sheet-head">
+          <strong id="notices-title">Open-source notices</strong>
+          <button id="notices-close" class="x" aria-label="Close" title="Close (Esc)">×</button>
+        </header>
+        <pre id="notices-body" class="notices-body"></pre>
+      </div>
+    </div>
+    <script type="module" src="/src/room/main.ts"></script>
+  </body>
+</html>
